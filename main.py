@@ -69,7 +69,17 @@ ElfGunnerRight = pygame.transform.scale(ElfGunnerRight, (100, 100))
 ElfGunnerLeft = pygame.image.load('assets/ElfGunLeft.png').convert_alpha()
 ElfGunnerLeft = pygame.transform.scale(ElfGunnerLeft, (100, 100))
 
-CurrentPlayerFrame = ElfGunnerRight
+ElfSwordsmanRight = pygame.image.load("assets/ElfSwordRight.png").convert_alpha()
+ElfSwordsmanRight = pygame.transform.scale(ElfSwordsmanRight, (100, 100))
+ElfSwordsmanLeft = pygame.image.load("assets/ElfSwordLeft.png").convert_alpha()
+ElfSwordsmanLeft = pygame.transform.scale(ElfSwordsmanLeft, (100, 100))
+
+ElfGunnerButton = pygame.rect.Rect(0, 0, 150, 150)
+ElfGunnerButton.center = (225, 300)
+ElfSwordsmanButton = pygame.rect.Rect((0, 0, 150, 150))
+ElfSwordsmanButton.center = (575, 300)
+
+CurrentPlayerFrame = None
 
 PLAYER_X = 0
 PLAYER_Y = 0
@@ -78,6 +88,16 @@ PLAYER_VEL_Y = 0
 
 CAM_X = PLAYER_X - 350
 CAM_Y = PLAYER_Y - 250
+
+def choose_elf_class():
+    global CurrentPlayerFrame
+    window.fill('dark gray')
+    pygame.draw.rect(window, (255, 0, 0), ElfGunnerButton)
+
+    pygame.draw.rect(window, (0, 0, 255), ElfSwordsmanButton)
+
+ElfSwordsmanPicked = False
+ElfGunnerPicked = False
 
 Mode = "Title"
 Running = True
@@ -88,11 +108,22 @@ while Running:
         if event.type == pygame.QUIT:
             Running = False
 
+        # Click detection
         if event.type == pygame.MOUSEBUTTONDOWN:
             mousepos = pygame.mouse.get_pos()
             if Mode == "Title":
                 if BiggerPlayButtonRect.collidepoint(mousepos):
                     Mode = "Dialogue"
+            
+            if Mode == "Choose_Class":
+                if ElfSwordsmanButton.collidepoint(mousepos):
+                    ElfSwordsmanPicked = True
+                    Mode = "GAME"
+                elif ElfGunnerButton.collidepoint(mousepos):
+                    ElfGunnerPicked = True
+                    Mode = "GAME"
+        
+        # Dialogue
         if event.type == pygame.KEYDOWN:
             if Mode == "Dialogue":
                 if event.key == pygame.K_RETURN and Dialogue_done:
@@ -102,22 +133,32 @@ while Running:
                         DialogueMessage = DialogueMessages[active_message]
                         Dialogue_counter = 0
                     else:
-                        Mode = "GAME"
+                        Mode = "Choose_Class"
 
         # Player movement
-        if keys[pygame.K_d] and Mode == "GAME":
-            PLAYER_VEL_X = 4
+        if ElfGunnerPicked:
             CurrentPlayerFrame = ElfGunnerRight
+        else:
+            CurrentPlayerFrame = ElfSwordsmanRight
+        if keys[pygame.K_d] and Mode == "GAME":
+            if ElfGunnerPicked:
+                CurrentPlayerFrame = ElfGunnerRight
+            else:
+                CurrentPlayerFrame = ElfSwordsmanRight
+            PLAYER_VEL_X = 4
         elif keys[pygame.K_a] and Mode == "GAME":
+            if ElfGunnerPicked:
+                CurrentPlayerFrame = ElfGunnerLeft
+            else:
+                CurrentPlayerFrame = ElfSwordsmanLeft
             PLAYER_VEL_X = -4
-            CurrentPlayerFrame = ElfGunnerLeft
         else:
             PLAYER_VEL_X = 0
 
         if keys[pygame.K_w] and Mode == "GAME":
-            PLAYER_VEL_Y = -3
+            PLAYER_VEL_Y = -4
         elif keys[pygame.K_s] and Mode == "GAME":
-            PLAYER_VEL_Y = 3
+            PLAYER_VEL_Y = 4
         else:
             PLAYER_VEL_Y = 0
 
@@ -147,10 +188,16 @@ while Running:
     start_x = -(CAM_X % tile_size)
     start_y = -(CAM_Y % tile_size)
 
+    if Mode == "Choose_Class":
+        window.fill('dark gray')
+        choose_elf_class()
+        
     if Mode == "GAME":
+        # Tiles
         for x in range(int(start_x), 800, tile_size):
             for y in range(int(start_y), 600, tile_size):
                 window.blit(SnowTile, (x, y))
+        
         window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y))
 
     pygame.display.update()
