@@ -17,6 +17,11 @@ TitleBackground = pygame.image.load('assets/TitleBackground.png').convert_alpha(
 TitleBackground = pygame.transform.scale(TitleBackground, (WINDOW_WIDTH, WINDOW_HEIGHT))
 TitleBgHeight = TitleBackground.get_height()
 
+# Snow tile for map
+tile_size = 128
+SnowTile = pygame.image.load('assets/snowtile.png').convert_alpha()
+SnowTile = pygame.transform.scale(SnowTile, (tile_size, tile_size))
+
 def title_background():
     global scroll_y
     scroll_y += scroll_speed
@@ -48,19 +53,38 @@ DialogueMessages = ["It was a calm restless Christmas Eve in the North Pole..",
                     "However there was no sound, no noise, nothing within the vicinity.",
                     "It was like as if Santa Clause was Gone..",
                     "Thats why I've called upon E.L.F to Investigate the matter",
-                    "Or else, this may be the very last ever Christmas.."]
+                    "Or else, this may be the very last ever Christmas.."
+                    ]
 active_message = 0
 DialogueMessage = DialogueMessages[active_message]
 snip = font.render('', True, 'white')
-Dialogue_speed = 3
+Dialogue_speed = 1
 Dialogue_counter = 0
 Dialogue_done = False
+
+# Player 
+
+ElfGunnerRight = pygame.image.load('assets/ElfGunRight.png').convert_alpha()
+ElfGunnerRight = pygame.transform.scale(ElfGunnerRight, (100, 100))
+ElfGunnerLeft = pygame.image.load('assets/ElfGunLeft.png').convert_alpha()
+ElfGunnerLeft = pygame.transform.scale(ElfGunnerLeft, (100, 100))
+
+CurrentPlayerFrame = ElfGunnerRight
+
+PLAYER_X = 0
+PLAYER_Y = 0
+PLAYER_VEL_X = 0
+PLAYER_VEL_Y = 0
+
+CAM_X = PLAYER_X - 350
+CAM_Y = PLAYER_Y - 250
 
 Mode = "Title"
 Running = True
 
 while Running:
     for event in pygame.event.get():
+        keys = pygame.key.get_pressed()
         if event.type == pygame.QUIT:
             Running = False
 
@@ -70,16 +94,38 @@ while Running:
                 if BiggerPlayButtonRect.collidepoint(mousepos):
                     Mode = "Dialogue"
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_RETURN and Dialogue_done and active_message<len(DialogueMessages):
-                active_message += 1
-                Dialogue_done = False
-                DialogueMessage = DialogueMessages[active_message]
-                Dialogue_counter = 0
+            if Mode == "Dialogue":
+                if event.key == pygame.K_RETURN and Dialogue_done:
+                    active_message += 1
+                    if active_message<len(DialogueMessages):
+                        Dialogue_done = False
+                        DialogueMessage = DialogueMessages[active_message]
+                        Dialogue_counter = 0
+                    else:
+                        Mode = "GAME"
+
+        # Player movement
+        if keys[pygame.K_d] and Mode == "GAME":
+            PLAYER_VEL_X = 4
+            CurrentPlayerFrame = ElfGunnerRight
+        elif keys[pygame.K_a] and Mode == "GAME":
+            PLAYER_VEL_X = -4
+            CurrentPlayerFrame = ElfGunnerLeft
+        else:
+            PLAYER_VEL_X = 0
+
+        if keys[pygame.K_w] and Mode == "GAME":
+            PLAYER_VEL_Y = -3
+        elif keys[pygame.K_s] and Mode == "GAME":
+            PLAYER_VEL_Y = 3
+        else:
+            PLAYER_VEL_Y = 0
 
     if Mode == "Title":
-        title_background()
+        title_background() 
         Hover()
 
+    # Dialogue
     if Mode == "Dialogue":
         window.fill('dark gray')
         pygame.draw.rect(window, 'black', [0, 400, 800, 200])
@@ -88,9 +134,25 @@ while Running:
             Dialogue_counter += 1
         elif Dialogue_counter >= Dialogue_speed*len(DialogueMessage):
             Dialogue_done = True
-
         snip = font.render(DialogueMessage[0:Dialogue_counter//Dialogue_speed], True, 'white')
         window.blit(snip, (10, 410))
+
+    # Player & Camera Velocity
+    PLAYER_X += PLAYER_VEL_X
+    PLAYER_Y += PLAYER_VEL_Y
+
+    CAM_X = PLAYER_X - 350
+    CAM_Y = PLAYER_Y - 250
+
+    start_x = -(CAM_X % tile_size)
+    start_y = -(CAM_Y % tile_size)
+
+    if Mode == "GAME":
+        for x in range(int(start_x), 800, tile_size):
+            for y in range(int(start_y), 600, tile_size):
+                window.blit(SnowTile, (x, y))
+        window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y))
+
     pygame.display.update()
     clock.tick(60)
 pygame.quit()
