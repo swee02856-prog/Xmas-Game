@@ -188,6 +188,15 @@ while Running:
                     ElfGunnerPicked = True
                     CurrentPlayerFrame = ElfGunnerRight
                     Mode = "GAME"
+            
+            if Mode == "GAME":
+                world_x = mousepos[0] + CAM_X
+                world_y = mousepos[1] + CAM_Y 
+                for enemy in enemies:
+                    enemy_rect = pygame.Rect(enemy[0], enemy[1], ENEMY_SIZE, ENEMY_SIZE)
+                    if enemy_rect.collidepoint(world_x, world_y):
+                        enemy[3] -= 1
+                        break
         
         # Dialogue
         if event.type == pygame.KEYDOWN:
@@ -269,6 +278,8 @@ while Running:
         # Enemy stuff
         spawn_enemies()
         chase_player()
+
+        enemies = [enemy for enemy in enemies if enemy[3] > 0]
 
         # Player world barriers
         if PLAYER_X > world_width - 100:
