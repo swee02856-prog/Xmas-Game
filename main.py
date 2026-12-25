@@ -83,8 +83,11 @@ ElfSwordsmanButton.center = (575, 300)
 
 CurrentPlayerFrame = None
 
-PLAYER_X = 0
-PLAYER_Y = 0
+world_width = 2000
+world_height = 2000
+
+PLAYER_X = world_width / 2 - 100
+PLAYER_Y = world_height / 2 - 100
 PLAYER_VEL_X = 0
 PLAYER_VEL_Y = 0
 
@@ -102,9 +105,6 @@ def choose_elf_class():
 
 ElfSwordsmanPicked = False
 ElfGunnerPicked = False
-
-world_width = 2000
-world_height = 2000
 
 # Enemy system
 CursedSpirit1 = pygame.image.load("assets/CursedSpirit1.png").convert_alpha()
@@ -130,18 +130,26 @@ enemy_imgs = [
 def spawn_enemies():
     global spawn_timer
     spawn_timer += 1
+    # Spawn system [Enemies randomly spawn near/around the player]
     if spawn_timer >= 60 and len(enemies) < MAX_ENEMIES:
         spawn_timer = 0
         angle = random.uniform(0, 2 * math.pi)
         spawn_x = PLAYER_X + math.cos(angle) * 500
         spawn_y = PLAYER_Y + math.sin(angle) * 500
         enemies.append([spawn_x, spawn_y, random.choice(enemy_imgs), ENEMY_MAX_HP])
-
+    
+    # Draw Enemies
     for enemy in enemies:
         window_x = enemy[0] - CAM_X
         window_y = enemy[1] - CAM_Y
         window.blit(enemy[2], (window_x, window_y))
- 
+    
+        bar_width = ENEMY_SIZE
+        bar_height = 6
+        bar_y = window_y - 10
+        health_width = bar_width * (enemy[3] / ENEMY_MAX_HP)
+        pygame.draw.rect(window, (150, 0, 0), (window_x, bar_y, bar_width, bar_height))
+        pygame.draw.rect(window, (0, 200, 0), (window_x, bar_y, health_width, bar_height))
     
 def chase_player():
     for enemy in enemies:
@@ -252,14 +260,17 @@ while Running:
         for x in range(int(start_x), 800, tile_size):
             for y in range(int(start_y), 600, tile_size):
                 window.blit(SnowTile, (x, y))
+        # Player wave effect
         if PLAYER_VEL_X == 4 or PLAYER_VEL_X == -4 or PLAYER_VEL_Y == 4 or PLAYER_VEL_Y == -4:
             window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y + MovingPlayerFloat))
         else:    
             window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y + IdlePlayerFloat))
 
+        # Enemy stuff
         spawn_enemies()
         chase_player()
 
+        # Player world barriers
         if PLAYER_X > world_width - 100:
             PLAYER_X = world_width - 100
         
@@ -271,6 +282,7 @@ while Running:
         
         if PLAYER_Y > world_height - 100:
             PLAYER_Y = world_height - 100
+
     pygame.display.update()
     clock.tick(60)
 pygame.quit()
