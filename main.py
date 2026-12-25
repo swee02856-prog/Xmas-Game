@@ -1,4 +1,6 @@
 import pygame
+import random
+import math
 
 pygame.init()
 
@@ -89,6 +91,8 @@ PLAYER_VEL_Y = 0
 CAM_X = PLAYER_X - 350
 CAM_Y = PLAYER_Y - 250
 
+player_hitbox = pygame.Rect(PLAYER_X, PLAYER_Y, 100, 100)
+
 def choose_elf_class():
     global CurrentPlayerFrame
     window.fill('dark gray')
@@ -99,10 +103,62 @@ def choose_elf_class():
 ElfSwordsmanPicked = False
 ElfGunnerPicked = False
 
+world_width = 2000
+world_height = 2000
+
+# Enemy system
+CursedSpirit1 = pygame.image.load("assets/CursedSpirit1.png").convert_alpha()
+CursedSpirit2 = pygame.image.load("assets/CursedSpirit2.png").convert_alpha()
+CursedSpirit3 = pygame.image.load("assets/CursedSpirit3.png").convert_alpha()
+CursedSpirit4 = pygame.image.load("assets/CursedSpirit4.png").convert_alpha()
+CursedSpirit5 = pygame.image.load("assets/CursedSpirit5.png").convert_alpha()
+
+enemies = []
+ENEMY_SPEED = 2
+MAX_ENEMIES = 50
+ENEMY_SIZE = 60
+ENEMY_MAX_HP = 5
+spawn_timer = 0
+enemy_imgs = [
+    pygame.transform.scale(CursedSpirit1, (ENEMY_SIZE, ENEMY_SIZE)),
+    pygame.transform.scale(CursedSpirit2, (ENEMY_SIZE, ENEMY_SIZE)),
+    pygame.transform.scale(CursedSpirit3, (ENEMY_SIZE, ENEMY_SIZE)),
+    pygame.transform.scale(CursedSpirit4, (ENEMY_SIZE, ENEMY_SIZE)),
+    pygame.transform.scale(CursedSpirit5, (ENEMY_SIZE, ENEMY_SIZE))
+]
+
+def spawn_enemies():
+    global spawn_timer
+    spawn_timer += 1
+    if spawn_timer >= 60 and len(enemies) < MAX_ENEMIES:
+        spawn_timer = 0
+        angle = random.uniform(0, 2 * math.pi)
+        spawn_x = PLAYER_X + math.cos(angle) * 500
+        spawn_y = PLAYER_Y + math.sin(angle) * 500
+        enemies.append([spawn_x, spawn_y, random.choice(enemy_imgs), ENEMY_MAX_HP])
+
+    for enemy in enemies:
+        window_x = enemy[0] - CAM_X
+        window_y = enemy[1] - CAM_Y
+        window.blit(enemy[2], (window_x, window_y))
+ 
+    
+def chase_player():
+    for enemy in enemies:
+        dx = PLAYER_X - enemy[0]
+        dy = PLAYER_Y - enemy[1]
+        distance = math.hypot(dx, dy)
+        if distance != 0:
+            enemy[0] += dx / distance * ENEMY_SPEED
+            enemy[1] += dy / distance * ENEMY_SPEED
+
 Mode = "Title"
 Running = True
 
 while Running:
+    Time = pygame.time.get_ticks()
+    IdlePlayerFloat = math.sin(Time * 0.005) * 2
+    MovingPlayerFloat = math.sin(Time * 0.007) * 4
     for event in pygame.event.get():
         keys = pygame.key.get_pressed()
         if event.type == pygame.QUIT:
@@ -118,9 +174,11 @@ while Running:
             if Mode == "Choose_Class":
                 if ElfSwordsmanButton.collidepoint(mousepos):
                     ElfSwordsmanPicked = True
+                    CurrentPlayerFrame = ElfSwordsmanLeft
                     Mode = "GAME"
                 elif ElfGunnerButton.collidepoint(mousepos):
                     ElfGunnerPicked = True
+                    CurrentPlayerFrame = ElfGunnerRight
                     Mode = "GAME"
         
         # Dialogue
@@ -136,10 +194,6 @@ while Running:
                         Mode = "Choose_Class"
 
         # Player movement
-        if ElfGunnerPicked:
-            CurrentPlayerFrame = ElfGunnerRight
-        else:
-            CurrentPlayerFrame = ElfSwordsmanRight
         if keys[pygame.K_d] and Mode == "GAME":
             if ElfGunnerPicked:
                 CurrentPlayerFrame = ElfGunnerRight
@@ -192,14 +246,31 @@ while Running:
         window.fill('dark gray')
         choose_elf_class()
         
+        
     if Mode == "GAME":
         # Tiles
         for x in range(int(start_x), 800, tile_size):
             for y in range(int(start_y), 600, tile_size):
                 window.blit(SnowTile, (x, y))
-        
-        window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y))
+        if PLAYER_VEL_X == 4 or PLAYER_VEL_X == -4 or PLAYER_VEL_Y == 4 or PLAYER_VEL_Y == -4:
+            window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y + MovingPlayerFloat))
+        else:    
+            window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y + IdlePlayerFloat))
 
+        spawn_enemies()
+        chase_player()
+
+        if PLAYER_X > world_width - 100:
+            PLAYER_X = world_width - 100
+        
+        if PLAYER_X < 0:
+            PLAYER_X = 0
+        
+        if PLAYER_Y < 0:
+            PLAYER_Y = 0
+        
+        if PLAYER_Y > world_height - 100:
+            PLAYER_Y = world_height - 100
     pygame.display.update()
     clock.tick(60)
 pygame.quit()
