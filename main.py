@@ -83,6 +83,9 @@ ElfSwordsmanButton.center = (575, 300)
 
 CurrentPlayerFrame = None
 
+Classes = ["ElfGunner", "ElfSwordsman"]
+Class = None
+
 world_width = 2000
 world_height = 2000
 
@@ -95,6 +98,8 @@ CAM_X = PLAYER_X - 350
 CAM_Y = PLAYER_Y - 250
 
 player_hitbox = pygame.Rect(PLAYER_X, PLAYER_Y, 100, 100)
+
+projectiles = []
 
 def choose_elf_class():
     global CurrentPlayerFrame
@@ -183,10 +188,12 @@ while Running:
                 if ElfSwordsmanButton.collidepoint(mousepos):
                     ElfSwordsmanPicked = True
                     CurrentPlayerFrame = ElfSwordsmanLeft
+                    Class = Classes[1]
                     Mode = "GAME"
                 elif ElfGunnerButton.collidepoint(mousepos):
                     ElfGunnerPicked = True
                     CurrentPlayerFrame = ElfGunnerRight
+                    Class = Classes[0]
                     Mode = "GAME"
             
             if Mode == "GAME":
@@ -209,6 +216,11 @@ while Running:
                         Dialogue_counter = 0
                     else:
                         Mode = "Choose_Class"
+            # Shoot snowball
+            if Mode == "GAME" and Class == Classes[0]:
+                if event.key == pygame.K_SPACE:
+                    projectile_vel = 7 if CurrentPlayerFrame == ElfGunnerRight else -7
+                    projectiles.append([PLAYER_X + 50, PLAYER_Y + 50, projectile_vel])
 
         # Player movement
         if keys[pygame.K_d] and Mode == "GAME":
@@ -263,7 +275,6 @@ while Running:
         window.fill('dark gray')
         choose_elf_class()
         
-        
     if Mode == "GAME":
         # Tiles
         for x in range(int(start_x), 800, tile_size):
@@ -274,7 +285,18 @@ while Running:
             window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y + MovingPlayerFloat))
         else:    
             window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y + IdlePlayerFloat))
-
+        
+        for projectile in projectiles:
+            # projectile[0] = x pos
+            # projectile[1] = y pos
+            # projectile[2] = vel amount
+            projectile[0] += projectile[2]
+            screen_x = int(projectile[0] - CAM_X)
+            screen_y = int(projectile[1] - CAM_Y)
+            pygame.draw.circle(window, (225, 225, 225), (screen_x, screen_y), 8)
+        
+            if screen_x >= WINDOW_WIDTH or screen_x <= 0:
+                projectiles.remove(projectile)
         # Enemy stuff
         spawn_enemies()
         chase_player()
