@@ -76,6 +76,9 @@ ElfSwordsmanRight = pygame.transform.scale(ElfSwordsmanRight, (100, 100))
 ElfSwordsmanLeft = pygame.image.load("assets/ElfSwordLeft.png").convert_alpha()
 ElfSwordsmanLeft = pygame.transform.scale(ElfSwordsmanLeft, (100, 100))
 
+WoodenSword = pygame.image.load("assets/woodsword.png").convert_alpha()
+WoodenSword = pygame.transform.scale(WoodenSword, (100, 100))
+
 ElfGunnerButton = pygame.rect.Rect(0, 0, 150, 150)
 ElfGunnerButton.center = (225, 300)
 ElfSwordsmanButton = pygame.rect.Rect((0, 0, 150, 150))
@@ -99,7 +102,14 @@ CAM_Y = PLAYER_Y - 250
 
 player_hitbox = pygame.Rect(PLAYER_X, PLAYER_Y, 100, 100)
 
+Player_health = 20
+MAX_PLAYER_HEALTH = 20
+
 projectiles = []
+sword_angle = 0
+sword_radius = 80
+sword_speed = 3
+sword_cooldown = 5
 
 def choose_elf_class():
     global CurrentPlayerFrame
@@ -141,7 +151,7 @@ def spawn_enemies():
         angle = random.uniform(0, 2 * math.pi)
         spawn_x = PLAYER_X + math.cos(angle) * 500
         spawn_y = PLAYER_Y + math.sin(angle) * 500
-        enemies.append([spawn_x, spawn_y, random.choice(enemy_imgs), ENEMY_MAX_HP])
+        enemies.append([spawn_x, spawn_y, random.choice(enemy_imgs), ENEMY_MAX_HP, 0])
     
     # Draw Enemies
     for enemy in enemies:
@@ -155,7 +165,8 @@ def spawn_enemies():
         health_width = bar_width * (enemy[3] / ENEMY_MAX_HP)
         pygame.draw.rect(window, (150, 0, 0), (window_x, bar_y, bar_width, bar_height))
         pygame.draw.rect(window, (0, 200, 0), (window_x, bar_y, health_width, bar_height))
-    
+
+
 def chase_player():
     for enemy in enemies:
         dx = PLAYER_X - enemy[0]
@@ -196,15 +207,6 @@ while Running:
                     Class = Classes[0]
                     Mode = "GAME"
             
-            if Mode == "GAME":
-                world_x = mousepos[0] + CAM_X
-                world_y = mousepos[1] + CAM_Y 
-                for enemy in enemies:
-                    enemy_rect = pygame.Rect(enemy[0], enemy[1], ENEMY_SIZE, ENEMY_SIZE)
-                    if enemy_rect.collidepoint(world_x, world_y):
-                        enemy[3] -= 1
-                        break
-        
         # Dialogue
         if event.type == pygame.KEYDOWN:
             if Mode == "Dialogue":
@@ -286,17 +288,61 @@ while Running:
         else:    
             window.blit(CurrentPlayerFrame, (PLAYER_X - CAM_X, PLAYER_Y - CAM_Y + IdlePlayerFloat))
         
-        for projectile in projectiles:
-            # projectile[0] = x pos
-            # projectile[1] = y pos
-            # projectile[2] = vel amount
-            projectile[0] += projectile[2]
-            screen_x = int(projectile[0] - CAM_X)
-            screen_y = int(projectile[1] - CAM_Y)
-            pygame.draw.circle(window, (225, 225, 225), (screen_x, screen_y), 8)
+        player_bar_width = 100
+        player_bar_height = 6
+        player_bar_y = (PLAYER_Y - CAM_Y) - 10
         
-            if screen_x >= WINDOW_WIDTH or screen_x <= 0:
-                projectiles.remove(projectile)
+        player_health_width = player_bar_width * (Player_health / MAX_PLAYER_HEALTH)
+        pygame.draw.rect(window, (150, 0, 0), ((PLAYER_X - CAM_X), player_bar_y, player_bar_width, player_bar_height))
+        pygame.draw.rect(window, (0, 200, 0), ((PLAYER_X - CAM_X), player_bar_y, player_health_width, player_bar_height))
+
+        # ELF GUNNER SNOWBALL PROJECTILES 
+        if Class == Classes[0]:
+            for projectile in projectiles:
+                # projectile[0] = x pos
+                # projectile[1] = y pos
+                # projectile[2] = vel amount
+                projectile[0] += projectile[2]
+                screen_x = int(projectile[0] - CAM_X)
+                screen_y = int(projectile[1] - CAM_Y)
+                pygame.draw.circle(window, (225, 225, 225), (screen_x, screen_y), 8)
+
+                snowball_rect = pygame.Rect([projectile[0] - 8, projectile[1] - 8, 16, 16])
+                enemy_hit = False
+
+                for enemy in enemies:
+                    enemy_rect = pygame.Rect(enemy[0], enemy[1], ENEMY_SIZE, ENEMY_SIZE)
+                    if enemy_rect.colliderect(snowball_rect):
+                        enemy_hit = True
+                        enemy[3] -= 1
+                        break
+                if enemy_hit or screen_x >= WINDOW_WIDTH or screen_x <= 0:
+                    projectiles.remove(projectile)
+        
+        if Class == Classes[1]:
+            # SWORDSMAN CLASS SWORD
+            sword_angle = (sword_angle + sword_speed)
+            rad = math.radians(sword_angle)
+
+            PLAYER_CENTER_X = PLAYER_X + 50 - CAM_X
+            PLAYER_CENTER_Y = PLAYER_Y + 50 - CAM_Y
+
+            SWORD_X = PLAYER_CENTER_X + math.cos(rad) * sword_radius
+            SWORD_Y = PLAYER_CENTER_Y + math.sin(rad) * sword_radius
+
+            rotated_sword = pygame.transform.rotate(WoodenSword, -sword_angle - 45)
+            SwordRect = rotated_sword.get_rect(center=(SWORD_X, SWORD_Y))
+
+            window.blit(rotated_sword, SwordRect)
+            
+            for enemy in enemies:
+                enemy_rect = pygame.Rect(enemy[0], enemy[1], ENEMY_SIZE, ENEMY_SIZE)
+                sword_hitbox = rotated_sword.get_rect(center=(SWORD_X + CAM_X, SWORD_Y + CAM_Y))
+                if enemy_rect.colliderect(sword_hitbox):
+                    if (Time // 100) - enemy[4] >= sword_cooldown:
+                        enemy[3] -= 1
+                        enemy[4] = (Time // 100)
+
         # Enemy stuff
         spawn_enemies()
         chase_player()
