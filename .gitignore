@@ -1,2 +1,6 @@
 venv/
 .venv/
+build/
+.buid/
+dist/
+.dist/

@@ -104,7 +104,7 @@ CAM_Y = PLAYER_Y - 250
 
 damage_cooldown = 2
 
-player_hitbox = pygame.Rect(PLAYER_X, PLAYER_Y, 120, 120)
+player_hitbox = pygame.Rect(PLAYER_X, PLAYER_Y, 80, 80)
 
 Player_health = 20
 MAX_PLAYER_HEALTH = 20
@@ -112,7 +112,7 @@ MAX_PLAYER_HEALTH = 20
 projectiles = []
 sword_angle = 0
 sword_radius = 80
-sword_speed = 3
+sword_speed = 7
 sword_cooldown = 5
 
 def choose_elf_class():
@@ -173,6 +173,7 @@ def spawn_enemies():
 
     if len(enemies) == 0 and CurrentEnemies >= MAX_ENEMIES:
         Wave += 1
+        Player_health = MAX_PLAYER_HEALTH
         CurrentEnemies = 0
 
 def chase_player():
@@ -233,7 +234,7 @@ while Running:
             # Shoot snowball
             if Mode == "GAME" and Class == Classes[0]:
                 if event.key == pygame.K_SPACE:
-                    projectile_vel = 7 if CurrentPlayerFrame == ElfGunnerRight else -7
+                    projectile_vel = 11 if CurrentPlayerFrame == ElfGunnerRight else -11
                     projectiles.append([PLAYER_X + 50, PLAYER_Y + 50, projectile_vel])
 
         # Player movement
@@ -339,7 +340,7 @@ while Running:
                     enemy_rect = pygame.Rect(enemy[0], enemy[1], ENEMY_SIZE, ENEMY_SIZE)
                     if enemy_rect.colliderect(snowball_rect):
                         enemy_hit = True
-                        enemy[3] -= 1
+                        enemy[3] -= 3
                         break
                 if enemy_hit or screen_x >= WINDOW_WIDTH or screen_x <= 0:
                     projectiles.remove(projectile)
@@ -365,7 +366,7 @@ while Running:
                 sword_hitbox = rotated_sword.get_rect(center=(SWORD_X + CAM_X, SWORD_Y + CAM_Y))
                 if enemy_rect.colliderect(sword_hitbox):
                     if (Time // 100) - enemy[4] >= sword_cooldown:
-                        enemy[3] -= 1
+                        enemy[3] -= 4
                         enemy[4] = (Time // 100)
 
         # Enemy stuff
@@ -394,17 +395,25 @@ while Running:
             Game_over = True
 
         if Win == True:
-            Mode == "End"
+            Mode = "End"
             WinText = font.render("You won!", True, (0, 225, 0))
             WinRect = WinText.get_rect(center=window.get_rect().center)
             window.blit(WinText, WinRect)
 
         
         if Game_over == True:
-            Mode == "End"
+            Mode = "End"
             Game_overText = font.render("You died..", True, (255, 0, 0))
             Game_overrect = Game_overText.get_rect(center=window.get_rect().center)
             window.blit(Game_overText, Game_overrect)
+
+        EnemyText = font.render(f"Current enemies {CurrentEnemies}", True, (240, 226, 177))
+        WasdText = font.render(f"WASD - Move", True, (240, 226, 177))
+        SpaceText = font.render(f"Space - Shoot Snowballs", True, (240, 226, 177))
+        window.blit(EnemyText, (50, 100))
+        window.blit(WasdText, (50, 400))
+        if ElfGunnerPicked:
+            window.blit(SpaceText, (50, 450))
 
     pygame.display.update()
     clock.tick(60)
