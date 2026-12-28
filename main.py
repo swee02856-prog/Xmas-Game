@@ -78,6 +78,10 @@ ElfSwordsmanRight = pygame.transform.scale(ElfSwordsmanRight, (100, 100))
 ElfSwordsmanLeft = pygame.image.load("assets/ElfSwordLeft.png").convert_alpha()
 ElfSwordsmanLeft = pygame.transform.scale(ElfSwordsmanLeft, (100, 100))
 
+ElfGunnerRightThumbnail = pygame.transform.scale(ElfGunnerRight, (120, 120))
+
+ElfSwordsmanLeftThumbnail = pygame.transform.scale(ElfSwordsmanLeft, (120, 120))
+
 WoodenSword = pygame.image.load("assets/woodsword.png").convert_alpha()
 WoodenSword = pygame.transform.scale(WoodenSword, (100, 100))
 
@@ -117,10 +121,16 @@ sword_cooldown = 5
 
 def choose_elf_class():
     global CurrentPlayerFrame
-    window.fill('dark gray')
-    pygame.draw.rect(window, (255, 0, 0), ElfGunnerButton)
+    ChooseClassText = font.render("Choose Your Class", True, (255, 255, 255))
 
-    pygame.draw.rect(window, (0, 0, 255), ElfSwordsmanButton)
+    window.fill('dark gray')
+    pygame.draw.rect(window, (50, 168, 82), ElfGunnerButton)
+    window.blit(ElfGunnerRightThumbnail, ElfGunnerButton)
+
+    pygame.draw.rect(window, (168, 62, 50), ElfSwordsmanButton)
+    window.blit(ElfSwordsmanLeftThumbnail, ElfSwordsmanButton)
+
+    window.blit(ChooseClassText, (300, 50))
 
 ElfSwordsmanPicked = False
 ElfGunnerPicked = False
