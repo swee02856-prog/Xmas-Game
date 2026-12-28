@@ -1,6 +1,8 @@
 import pygame
 import random
 import math
+import os
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 pygame.init()
 
@@ -100,7 +102,9 @@ PLAYER_VEL_Y = 0
 CAM_X = PLAYER_X - 350
 CAM_Y = PLAYER_Y - 250
 
-player_hitbox = pygame.Rect(PLAYER_X, PLAYER_Y, 100, 100)
+damage_cooldown = 2
+
+player_hitbox = pygame.Rect(PLAYER_X, PLAYER_Y, 120, 120)
 
 Player_health = 20
 MAX_PLAYER_HEALTH = 20
@@ -143,16 +147,17 @@ enemy_imgs = [
 ]
 
 def spawn_enemies():
-    global spawn_timer
+    global spawn_timer, CurrentEnemies, Wave
     spawn_timer += 1
     # Spawn system [Enemies randomly spawn near/around the player]
-    if spawn_timer >= 60 and len(enemies) < MAX_ENEMIES:
+    if spawn_timer >= 60 and len(enemies) < MAX_ENEMIES and CurrentEnemies != MAX_ENEMIES:
+        CurrentEnemies += 1
         spawn_timer = 0
         angle = random.uniform(0, 2 * math.pi)
         spawn_x = PLAYER_X + math.cos(angle) * 500
         spawn_y = PLAYER_Y + math.sin(angle) * 500
-        enemies.append([spawn_x, spawn_y, random.choice(enemy_imgs), ENEMY_MAX_HP, 0])
-    
+        enemies.append([spawn_x, spawn_y, random.choice(enemy_imgs), ENEMY_MAX_HP, 0, 0])
+
     # Draw Enemies
     for enemy in enemies:
         window_x = enemy[0] - CAM_X
@@ -166,6 +171,9 @@ def spawn_enemies():
         pygame.draw.rect(window, (150, 0, 0), (window_x, bar_y, bar_width, bar_height))
         pygame.draw.rect(window, (0, 200, 0), (window_x, bar_y, health_width, bar_height))
 
+    if len(enemies) == 0 and CurrentEnemies >= MAX_ENEMIES:
+        Wave += 1
+        CurrentEnemies = 0
 
 def chase_player():
     for enemy in enemies:
@@ -178,6 +186,10 @@ def chase_player():
 
 Mode = "Title"
 Running = True
+Game_over = False
+Win = False
+Wave = 1
+CurrentEnemies = 0
 
 while Running:
     Time = pygame.time.get_ticks()
@@ -278,6 +290,8 @@ while Running:
         choose_elf_class()
         
     if Mode == "GAME":
+        player_hitbox.center = (PLAYER_X + 50, PLAYER_Y + 50)
+
         # Tiles
         for x in range(int(start_x), 800, tile_size):
             for y in range(int(start_y), 600, tile_size):
@@ -295,6 +309,17 @@ while Running:
         player_health_width = player_bar_width * (Player_health / MAX_PLAYER_HEALTH)
         pygame.draw.rect(window, (150, 0, 0), ((PLAYER_X - CAM_X), player_bar_y, player_bar_width, player_bar_height))
         pygame.draw.rect(window, (0, 200, 0), ((PLAYER_X - CAM_X), player_bar_y, player_health_width, player_bar_height))
+
+        def player_damage():
+            global Player_health
+            for enemy in enemies:
+                enemy_rect = pygame.Rect(enemy[0], enemy[1], ENEMY_SIZE, ENEMY_SIZE)
+                if enemy_rect.colliderect(player_hitbox):
+                    if (Time // 100) - enemy[5] >= damage_cooldown:
+                        Player_health -= 1
+                        enemy[5] = (Time//100)
+        
+        player_damage()
 
         # ELF GUNNER SNOWBALL PROJECTILES 
         if Class == Classes[0]:
@@ -361,6 +386,25 @@ while Running:
         
         if PLAYER_Y > world_height - 100:
             PLAYER_Y = world_height - 100
+
+        if Wave == 4:
+            Win = True
+        
+        if Player_health <= 0:
+            Game_over = True
+
+        if Win == True:
+            Mode == "End"
+            WinText = font.render("You won!", True, (0, 225, 0))
+            WinRect = WinText.get_rect(center=window.get_rect().center)
+            window.blit(WinText, WinRect)
+
+        
+        if Game_over == True:
+            Mode == "End"
+            Game_overText = font.render("You died..", True, (255, 0, 0))
+            Game_overrect = Game_overText.get_rect(center=window.get_rect().center)
+            window.blit(Game_overText, Game_overrect)
 
     pygame.display.update()
     clock.tick(60)
